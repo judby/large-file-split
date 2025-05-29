@@ -102,7 +102,7 @@ public class LargeFileSplitter {
         int parts = 0;
         try (final var channel = FileChannel.open(file, READ);
              final var arena = Arena.ofShared();
-             final var taskScope = new StructuredTaskScope.ShutdownOnFailure()) {
+             final var taskScope = StructuredTaskScope.open()) {
             final var memorySegment = channel.map(READ_ONLY, 0L, size, arena);
 
             // running offset into off-heap memory segment
@@ -126,8 +126,6 @@ public class LargeFileSplitter {
             }
 
             taskScope.join();
-            taskScope.exception()
-                    .ifPresent(exceptionCaught::set);
         } catch (Exception e) {
             exceptionCaught.set(e);
             throw new IllegalStateException("Processing slices (part %d) of %s (shutting down execution)".formatted(parts, file), e);
