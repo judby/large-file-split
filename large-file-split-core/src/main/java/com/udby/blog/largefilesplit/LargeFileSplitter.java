@@ -103,6 +103,7 @@ public class LargeFileSplitter {
         try (final var channel = FileChannel.open(file, READ);
              final var arena = Arena.ofShared();
              final var taskScope = StructuredTaskScope.open()) {
+            // map entire file into memory
             final var memorySegment = channel.map(READ_ONLY, 0L, size, arena);
 
             // running offset into off-heap memory segment
