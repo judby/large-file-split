@@ -70,7 +70,7 @@ public final class StorageFacilityAmazonS3 implements StorageFacility {
         final var presigned = s3Presigner.presignUploadPart(presignRequest ->
                 presignRequest.uploadPartRequest(uploadPartRequest ->
                                 uploadPartRequest.bucket(bucket)
-                                        .contentMD5(contentMd5)
+//                                        .contentMD5(contentMd5)
                                         .key(key)
                                         .partNumber(partNumber)
                                         .uploadId(uploadId))

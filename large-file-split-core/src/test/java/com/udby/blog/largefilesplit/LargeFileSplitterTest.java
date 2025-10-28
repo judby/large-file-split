@@ -63,10 +63,10 @@ class LargeFileSplitterTest {
         final var largeFileSplitter = LargeFileSplitter.fromFile(largeFile, splitSize);
 
         // When
-        final var parts = largeFileSplitter.processInVirtualThreads((partNumber, byteBuffer) -> {
+        final var parts = largeFileSplitter.processInVirtualThreads((channelIn, partNumber, offset, length) -> {
             final var out = output.resolve("part-%04d.split".formatted(partNumber));
             try (final var channel = FileChannel.open(out, WRITE, CREATE_NEW)) {
-                channel.write(byteBuffer);
+                channel.transferFrom(channelIn, offset, length);
             }
         });
 
@@ -102,7 +102,7 @@ class LargeFileSplitterTest {
         final var largeFileSplitter = LargeFileSplitter.fromFile(largeFile, splitSize);
 
         // When
-        final var parts = largeFileSplitter.processInVirtualThreads((partNumber, byteBuffer) -> {
+        final var parts = largeFileSplitter.processInVirtualThreads((channelIn, partNumber, offset, length) -> {
             if (partNumber == whenToFail) {
                 System.out.println("Throwing exception!");
                 throw exceptionToThrow;
@@ -110,7 +110,7 @@ class LargeFileSplitterTest {
 
             final var out = output.resolve("part-%04d.split".formatted(partNumber));
             try (final var channel = FileChannel.open(out, WRITE, CREATE_NEW)) {
-                channel.write(byteBuffer);
+                channel.transferFrom(channelIn, offset, length);
             }
         });
 
@@ -153,7 +153,7 @@ class LargeFileSplitterTest {
 
         final var completedParts = new AtomicInteger();
         // When
-        final var parts = largeFileSplitter.processInVirtualThreads((partNumber, byteBuffer) -> {
+        final var parts = largeFileSplitter.processInVirtualThreads((channelIn, partNumber, offset, length) -> {
             if (partNumber == whenToFail) {
                 System.out.println("Throwing exception!");
                 throw exceptionToThrow;

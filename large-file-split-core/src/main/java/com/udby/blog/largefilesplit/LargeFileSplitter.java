@@ -17,8 +17,6 @@ package com.udby.blog.largefilesplit;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.lang.foreign.Arena;
-import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,7 +25,6 @@ import java.util.Optional;
 import java.util.concurrent.StructuredTaskScope;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static java.nio.channels.FileChannel.MapMode.READ_ONLY;
 import static java.nio.file.StandardOpenOption.READ;
 
 /**
@@ -101,10 +98,7 @@ public class LargeFileSplitter {
         // current part within all parts of this file...
         int parts = 0;
         try (final var channel = FileChannel.open(file, READ);
-             final var arena = Arena.ofShared();
              final var taskScope = StructuredTaskScope.open()) {
-            // map entire file into memory
-            final var memorySegment = channel.map(READ_ONLY, 0L, size, arena);
 
             // running offset into off-heap memory segment
             long offset = 0L;
@@ -112,14 +106,12 @@ public class LargeFileSplitter {
                 parts++;
 
                 final var length = length(size, offset, partSize);
-                final var slice = memorySegment.asSlice(offset, length);
-                final var partBuffer = slice.asByteBuffer();
-
+                final var offs = offset;
                 final var partNumber = parts;
 
                 // Send this part for processing via the taskScope
                 taskScope.fork(() -> {
-                    processor.processPart(partNumber, partBuffer);
+                    processor.processPart(channel, partNumber, offs, length);
                     return null;
                 });
 
@@ -161,10 +153,12 @@ public class LargeFileSplitter {
         /**
          * Process part (partNumber) of a file mapped into the byteBuffer
          *
+         * @param channel    FileChannel to upload from
          * @param partNumber Part number, 1-based
-         * @param byteBuffer Mapped file part
+         * @param offset     Offset into file
+         * @param length     Length of part
          * @throws IOException
          */
-        void processPart(int partNumber, ByteBuffer byteBuffer) throws IOException;
+        void processPart(FileChannel channel, int partNumber, long offset, long length) throws IOException;
     }
 }

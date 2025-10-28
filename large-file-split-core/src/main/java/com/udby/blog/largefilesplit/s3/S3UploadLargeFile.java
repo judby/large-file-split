@@ -16,7 +16,6 @@ limitations under the License.
 package com.udby.blog.largefilesplit.s3;
 
 import com.udby.blog.largefilesplit.LargeFileSplitter;
-import com.udby.blog.largefilesplit.SimpleByteBufferBodyPublisher;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.core.internal.util.Mimetype;
 import software.amazon.awssdk.regions.Region;
@@ -28,6 +27,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -52,7 +52,7 @@ public class S3UploadLargeFile {
     private final StorageFacility storageFacility;
     private final int blockSize;
     // FIXME Annoying necessary throttle or HttpClient "dies"...
-    private final Semaphore throttle = new Semaphore(24);
+    private final Semaphore throttle = new Semaphore(1024);
 
     private final MessageDigestHelper messageDigestHelper = MessageDigestHelper.MD5;
 
@@ -70,7 +70,7 @@ public class S3UploadLargeFile {
         this.blockSize = blockSize;
     }
 
-    public static void main(String[] args) {
+    static void main(String[] args) {
         if (args.length != 2) {
             System.out.println("Arguments required:");
             System.out.println("1. name/path of file to upload");
@@ -141,8 +141,8 @@ public class S3UploadLargeFile {
         final var lock = new ReentrantLock();
 
         try (final var executor = Executors.newVirtualThreadPerTaskExecutor(); final var httpClient = newHttpClient(executor)) {
-            largeFileSplitter.processInVirtualThreads(((partNumber, byteBuffer) -> {
-                final var completedPart = uploadPart(httpClient, bucket, destination, uploadId, partNumber, byteBuffer);
+            largeFileSplitter.processInVirtualThreads(((channel, partNumber, offset, length) -> {
+                final var completedPart = uploadPart(httpClient, bucket, destination, uploadId, channel, partNumber, offset, length);
                 lock.lock();
                 try {
                     completedParts.add(completedPart);
@@ -176,7 +176,7 @@ public class S3UploadLargeFile {
                 .build();
     }
 
-    private UploadedPart uploadPart(HttpClient httpClient, String bucket, String key, String uploadId, int partNumber, ByteBuffer byteBuffer) throws IOException {
+    private UploadedPart uploadPart(HttpClient httpClient, String bucket, String key, String uploadId, FileChannel channel, int partNumber, long offset, long length) throws IOException {
         try {
             throttle.acquire();
         } catch (InterruptedException e) {
@@ -188,16 +188,17 @@ public class S3UploadLargeFile {
         changed.set(true);
 
         try {
-            final var contentMd5 = md5(byteBuffer);
+            //final var contentMd5 = md5(byteBuffer);
+            final String contentMd5 = null;
             final var presignedPutUri = storageFacility.presignedUploadPartRequest(bucket, key, uploadId, partNumber, contentMd5, Duration.ofMinutes(10L));
 
-            final var byteBufferBodyPublisher = new SimpleByteBufferBodyPublisher(byteBuffer);
 
+            final var bodyPublisher = HttpRequest.BodyPublishers.ofFileChannel(channel, offset, length);
             final var uri = URI.create(presignedPutUri);
             HttpRequest httpRequestUpload = HttpRequest.newBuilder()
                     .header("Content-MD5", contentMd5)
                     .uri(uri)
-                    .PUT(byteBufferBodyPublisher)
+                    .PUT(bodyPublisher)
                     .build();
 
             final HttpResponse<String> response;
@@ -217,7 +218,7 @@ public class S3UploadLargeFile {
                     .orElseThrow();
 
             completedParts.incrementAndGet();
-            completedBytes.addAndGet(byteBuffer.capacity());
+            completedBytes.addAndGet(length);
             changed.set(true);
 
             return new UploadedPart(partNumber, eTag);

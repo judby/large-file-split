@@ -53,14 +53,14 @@ class LargeFileSplitterWiremockTest {
 
         try (final var httpClient = HttpClient.newHttpClient()) {
             final var largeFileSplitter = LargeFileSplitter.fromFile(largeFile, 32 * LargeFileSplitter.ONE_M);
-            largeFileSplitter.processInVirtualThreads((partNumber, buffer) -> {
-                final var byteBufferBodyPublisher = new SimpleByteBufferBodyPublisher(buffer);
+            largeFileSplitter.processInVirtualThreads((channel, partNumber, offset, length) -> {
 
+                final var bodyPublisher = HttpRequest.BodyPublishers.ofFileChannel(channel, offset, length);
                 final var uri = URI.create((wmRuntimeInfo.getHttpBaseUrl() + "/uploads?partNumber=%d").formatted(partNumber));
                 HttpRequest httpRequestUpload = HttpRequest.newBuilder()
                         .header("Content-Type", "application/pdf")
                         .uri(uri)
-                        .PUT(byteBufferBodyPublisher)
+                        .PUT(bodyPublisher)
                         .build();
 
                 final HttpResponse<String> response;
