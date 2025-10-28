@@ -26,18 +26,18 @@ limitations under the License.
     <packaging>pom</packaging>
 
     <properties>
-        <assertj-core.version>3.27.3</assertj-core.version>
-        <jacoco.version>0.8.12</jacoco.version>
-        <java.version>25</java.version>
-        <junit-jupiter.version>5.11.4</junit-jupiter.version>
-        <maven-clean-plugin.version>3.4.1</maven-clean-plugin.version>
-        <maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
-        <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
-        <mockito.version>5.16.1</mockito.version>
+        <assertj-core.version>3.27.6</assertj-core.version>
+        <jacoco.version>0.8.14</jacoco.version>
+        <java.version>26</java.version>
+        <junit-jupiter.version>5.14.0</junit-jupiter.version>
+        <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
+        <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
+        <maven-surefire-plugin.version>3.5.4</maven-surefire-plugin.version>
+        <mockito.version>5.20.0</mockito.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <software.amazon.awssdk.version>2.31.6</software.amazon.awssdk.version>
-        <wiremock.version>3.12.1</wiremock.version>
+        <software.amazon.awssdk.version>2.36.3</software.amazon.awssdk.version>
+        <wiremock.version>3.13.1</wiremock.version>
     </properties>
 
     <dependencyManagement>
