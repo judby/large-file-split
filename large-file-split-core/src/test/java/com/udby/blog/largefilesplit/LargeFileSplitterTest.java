@@ -42,7 +42,7 @@ class LargeFileSplitterTest {
     private Path output;
 
     @ParameterizedTest
-    @ValueSource(longs = {8 * ONE_M , 16 * ONE_M, 32 * ONE_M})
+    @ValueSource(longs = {8 * ONE_M, 16 * ONE_M, 32 * ONE_M})
     void processInVirtualThreads_splitToTemporaryFiles_succeeds(long splitSize) throws Exception {
         // Given
         // A large file max 25% of available in temporary file system
@@ -66,7 +66,7 @@ class LargeFileSplitterTest {
         final var parts = largeFileSplitter.processInVirtualThreads((channelIn, partNumber, offset, length) -> {
             final var out = output.resolve("part-%04d.split".formatted(partNumber));
             try (final var channel = FileChannel.open(out, WRITE, CREATE_NEW)) {
-                channel.transferFrom(channelIn, offset, length);
+                channelIn.transferTo(offset, length, channel);
             }
         });
 
@@ -110,7 +110,7 @@ class LargeFileSplitterTest {
 
             final var out = output.resolve("part-%04d.split".formatted(partNumber));
             try (final var channel = FileChannel.open(out, WRITE, CREATE_NEW)) {
-                channel.transferFrom(channelIn, offset, length);
+                channelIn.transferTo(offset, length, channel);
             }
         });
 
